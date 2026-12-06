@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="es-PE">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TallaOK — Toma de tallas y Matriz de Corte</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Barra superior única 56px -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand">
+          <svg class="brand-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M20.38 3.46L16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/>
+          </svg>
+          <span class="brand-name">TallaOK</span>
+        </div>
+
+        <span id="roleBadge" class="role-chip is-demo">Demo</span>
+
+        <span class="topbar-sep" aria-hidden="true">/</span>
+
+        <div id="demoSelectWrap" class="select-wrap">
+          <label for="demoSelect" class="sr-only">Seleccionar campaña de ejemplo</label>
+          <select id="demoSelect" class="custom-select demo-select" aria-label="Seleccionar campaña de ejemplo"></select>
+          <svg class="select-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <polyline points="6 9 12 15 18 9"/>
+          </svg>
+        </div>
+
+        <span id="topbarCampaignTitle" class="topbar-campaign-title" hidden></span>
+      </div>
+
+      <div id="demoSwitchWrap" class="topbar-center">
+        <div class="segmented-control" role="group" aria-label="Cambiar vista de demostración">
+          <button type="button" id="btnDemoTaller" class="seg-btn is-active">Vista Taller</button>
+          <button type="button" id="btnDemoParticipante" class="seg-btn">Vista Participante</button>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <button type="button" id="btnPrimaryCta" class="btn btn-dark btn-sm-icon">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+          </svg>
+          <span id="btnPrimaryCtaLabel">Crear campaña real</span>
+        </button>
+      </div>
+    </header>
+
+    <div id="feedbackBanner" class="feedback-banner" role="status" aria-live="polite" hidden></div>
+
+    <!-- Vista Taller (Matriz de Corte y Bordado) -->
+    <main id="tallerWorkspace" class="taller-workspace">
+      <section class="taller-header-bar">
+        <div class="taller-header-info">
+          <h1 id="tallerTitle" class="page-title">Campaña</h1>
+          <p id="tallerSubmeta" class="page-submeta"></p>
+        </div>
+
+        <div class="taller-kpis">
+          <div class="kpi-item">
+            <span class="kpi-label">Personas</span>
+            <span id="kpiPeople" class="kpi-value">0</span>
+          </div>
+          <div class="kpi-item">
+            <span class="kpi-label">Prendas</span>
+            <span id="kpiGarments" class="kpi-value">0</span>
+          </div>
+          <div class="kpi-item">
+            <span class="kpi-label">Recepción</span>
+            <span id="kpiStatusBadge" class="status-pill is-open">Abierta</span>
+          </div>
+          <span id="saveStatusBadge" class="save-status-badge" aria-live="polite" hidden></span>
+          <button type="button" id="btnToggleStatus" class="btn btn-secondary btn-small">Cerrar recepción</button>
+        </div>
+      </section>
+
+      <nav class="taller-tabs" role="tablist" aria-label="Secciones del taller">
+        <button type="button" class="taller-tab is-active" data-taller-tab="matrix" role="tab" aria-selected="true">Matriz de Corte</button>
+        <button type="button" class="taller-tab" data-taller-tab="responses" role="tab" aria-selected="false">
+          Bordado y Respuestas <span id="tabResponsesCount" class="tab-count">0</span>
+        </button>
+        <button type="button" class="taller-tab" data-taller-tab="config" role="tab" aria-selected="false">Configuración y Guía en cm</button>
+      </nav>
+
+      <!-- Pestaña 1: Matriz de Corte -->
+      <section id="tabPanelMatrix" class="taller-panel">
+        <div class="panel-toolbar">
+          <div>
+            <h2 class="panel-heading">Matriz consolidada de corte</h2>
+            <p class="panel-desc">Totales por prenda y talla listos para tizado, corte y compra de tela.</p>
+          </div>
+          <div class="toolbar-actions">
+            <button type="button" id="btnDownloadCsv" class="btn btn-dark">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+              <span>Descargar Excel (.csv)</span>
+            </button>
+            <button type="button" id="btnPrintSheet" class="btn btn-secondary">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <polyline points="6 9 6 2 18 2 18 9"/>
+                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+                <rect x="6" y="14" width="12" height="8"/>
+              </svg>
+              <span>Hoja de Corte PDF</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="cutMatrixWrap" class="table-scroll-wrap"></div>
+      </section>
+
+      <!-- Pestaña 2: Bordado y Respuestas -->
+      <section id="tabPanelResponses" class="taller-panel" hidden>
+        <div class="panel-toolbar">
+          <div class="search-filters-row">
+            <input id="searchResponsesInput" type="search" class="text-input search-input" placeholder="Buscar por nombre, área o bordado..." aria-label="Buscar respuestas">
+            <div class="select-wrap">
+              <select id="filterSizeSelect" class="custom-select" aria-label="Filtrar por talla">
+                <option value="">Todas las tallas</option>
+              </select>
+              <svg class="select-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <polyline points="6 9 12 15 18 9"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <div id="submissionsListWrap" class="submissions-wrap"></div>
+      </section>
+
+      <!-- Pestaña 3: Configuración y Guía en cm -->
+      <section id="tabPanelConfig" class="taller-panel" hidden>
+        <div class="config-layout">
+          <div class="config-section">
+            <h2 class="panel-heading">Datos de la campaña</h2>
+            <div class="form-grid-2">
+              <div class="field">
+                <label for="cfgTitleInput">Nombre de campaña</label>
+                <input id="cfgTitleInput" type="text" maxlength="120">
+              </div>
+              <div class="field">
+                <label for="cfgClientInput">Cliente / empresa / colegio</label>
+                <input id="cfgClientInput" type="text" maxlength="120">
+              </div>
+              <div class="field">
+                <label for="cfgWorkshopInput">Taller de confección</label>
+                <input id="cfgWorkshopInput" type="text" maxlength="120">
+              </div>
+              <div class="field">
+                <label for="cfgWhatsappInput">WhatsApp del taller (opcional)</label>
+                <input id="cfgWhatsappInput" type="tel" maxlength="24" placeholder="Ej. 984 512 390 o +51 984 512 390">
+              </div>
+              <div class="field">
+                <label for="cfgDeadlineInput">Fecha límite (opcional)</label>
+                <input id="cfgDeadlineInput" type="text" maxlength="40" placeholder="Ej. 20/12/2026">
+              </div>
+            </div>
+
+            <div class="checks-inline">
+              <label class="check-pill"><input type="checkbox" id="cfgAskArea"><span>Pedir área / sede / grado</span></label>
+              <label class="check-pill"><input type="checkbox" id="cfgAskEmbName"><span>Pedir nombre para bordar</span></label>
+              <label class="check-pill"><input type="checkbox" id="cfgAskEmbNumber"><span>Pedir número</span></label>
+            </div>
+          </div>
+
+          <div class="config-section">
+            <h2 class="panel-heading">Guía de medidas en cm</h2>
+            <p class="panel-desc">Ajusta el ancho de pecho y largo total en centímetros por talla.</p>
+            <div id="cfgMeasurementsMount" class="cfg-measurements-mount"></div>
+          </div>
+
+          <div class="config-actions">
+            <button type="button" id="btnSaveConfig" class="btn btn-dark">Guardar configuración</button>
+          </div>
+        </div>
+      </section>
+
+      <footer class="workspace-footer">
+        Campaña activa por 45 días. Sin registro de cuentas ni datos bancarios o DNI.
+      </footer>
+    </main>
+
+    <!-- Vista Participante (móvil-first, privacidad estricta) -->
+    <main id="participantWorkspace" class="participant-workspace" hidden>
+      <div class="participant-sheet">
+        <header class="part-header">
+          <div class="part-header-top">
+            <span id="partStatusPill" class="status-pill is-open">Abierta</span>
+            <span id="partDeadlineText" class="part-deadline"></span>
+          </div>
+          <h1 id="partTitle" class="part-title">Campaña de uniformes</h1>
+          <p id="partMeta" class="part-meta"></p>
+        </header>
+
+        <div id="participantClosedBox" class="part-closed-box" hidden>
+          <h2>Recepción cerrada</h2>
+          <p>El taller cerró el registro de tallas para esta campaña. Si necesitas un cambio, comunícate directamente con el responsable de tu grupo o taller.</p>
+        </div>
+
+        <form id="participantForm" class="part-form" novalidate>
+          <!-- Guía visual de medidas en cm + Sugeridor rápido -->
+          <section class="part-section guide-section" aria-label="Guía de medidas en centímetros">
+            <div class="guide-header-row">
+              <div>
+                <h2 class="part-section-title">Guía de medidas en cm</h2>
+                <p class="part-section-sub">Mide una prenda que te quede cómoda sobre una mesa plana.</p>
+              </div>
+              <svg class="garment-diagram" width="74" height="68" viewBox="0 0 90 82" fill="none" aria-hidden="true">
+                <path d="M26 10L10 20L16 34L25 29V74H65V29L74 34L80 20L64 10C60 15 53 17 45 17C37 17 30 15 26 10Z" fill="#F8FAFC" stroke="#1E293B" stroke-width="2" stroke-linejoin="round"/>
+                <line x1="25" y1="38" x2="65" y2="38" stroke="#1D4ED8" stroke-width="1.8" stroke-dasharray="3 2"/>
+                <text x="45" y="34" text-anchor="middle" fill="#1D4ED8" font-size="9" font-weight="700">A Pecho</text>
+                <line x1="56" y1="15" x2="56" y2="73" stroke="#047857" stroke-width="1.8" stroke-dasharray="3 2"/>
+                <text x="59" y="57" fill="#047857" font-size="9" font-weight="700">B Largo</text>
+              </svg>
+            </div>
+
+            <div class="suggester-bar">
+              <span class="suggester-label">Sugeridor rápido:</span>
+              <div class="suggester-inputs">
+                <label class="suggester-field">
+                  <span>Ancho (cm)</span>
+                  <input id="sugChestInput" type="number" min="20" max="150" step="1" placeholder="Ej. 52">
+                </label>
+                <label class="suggester-field">
+                  <span>Largo (cm)</span>
+                  <input id="sugLengthInput" type="number" min="30" max="180" step="1" placeholder="Ej. 71">
+                </label>
+              </div>
+              <span id="sugResultBadge" class="sug-result" hidden></span>
+            </div>
+
+            <div id="partGuideTables" class="part-guide-tables"></div>
+          </section>
+
+          <!-- Selección de tallas por prenda -->
+          <section class="part-section" aria-label="Elige tus tallas">
+            <h2 class="part-section-title">Elige tu talla por prenda</h2>
+            <div id="participantGarmentsMount" class="part-garments-mount"></div>
+          </section>
+
+          <!-- Identificación y bordado -->
+          <section class="part-section" aria-label="Tus datos de entrega y bordado">
+            <h2 class="part-section-title">Tus datos para el pedido</h2>
+            <div class="part-fields">
+              <div class="field">
+                <label for="partPersonName">Nombre completo o identificador *</label>
+                <input id="partPersonName" type="text" maxlength="100" required placeholder="Ej. Carla Mendoza">
+              </div>
+
+              <div id="partAreaWrap" class="field">
+                <label for="partAreaInput">Área / Sede / Grado</label>
+                <input id="partAreaInput" type="text" maxlength="80" placeholder="Ej. Logística / 5.º A">
+              </div>
+
+              <div class="form-grid-2">
+                <div id="partEmbNameWrap" class="field">
+                  <label for="partEmbNameInput">Nombre para bordar</label>
+                  <input id="partEmbNameInput" type="text" maxlength="40" placeholder="Ej. C. MENDOZA">
+                </div>
+                <div id="partEmbNumberWrap" class="field">
+                  <label for="partEmbNumberInput">Número</label>
+                  <input id="partEmbNumberInput" type="text" maxlength="12" placeholder="Ej. 10">
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="partNotesInput">Nota adicional (opcional)</label>
+                <input id="partNotesInput" type="text" maxlength="240" placeholder="Ej. Prefiero corte holgado">
+              </div>
+            </div>
+
+            <p class="privacy-note">Tu respuesta se envía solo al taller (otros participantes no pueden verla). No ingreses DNI ni datos bancarios.</p>
+
+            <div id="partFormError" class="modal-error" hidden></div>
+
+            <button type="submit" id="btnSubmitSize" class="btn btn-dark btn-block btn-lg">Enviar mi talla</button>
+          </section>
+        </form>
+
+        <!-- Confirmación tras enviar -->
+        <div id="participantSuccessBox" class="part-success-box" hidden>
+          <div class="success-icon-wrap">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+              <polyline points="22 4 12 14.01 9 11.01"/>
+            </svg>
+          </div>
+          <h2>¡Talla registrada!</h2>
+          <p id="partSuccessSummary" class="success-summary"></p>
+          <div class="success-actions">
+            <a id="btnParticipantWhatsApp" class="btn btn-dark btn-whatsapp-primary" href="#" target="_blank" rel="noopener noreferrer">
+              <svg class="wa-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+              </svg>
+              <span>Avisar al taller por WhatsApp</span>
+            </a>
+            <button type="button" id="btnRegisterAnother" class="btn btn-secondary">Registrar otra persona</button>
+          </div>
+        </div>
+
+        <footer class="workspace-footer">
+          Campaña activa por 45 días. No ingreses DNI ni datos bancarios.
+        </footer>
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal: Crear campaña real -->
+  <div id="createCampaignModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="createCampaignTitle" hidden>
+    <div class="modal-card modal-card-wide">
+      <div class="modal-header">
+        <h2 id="createCampaignTitle" class="modal-title">Crear campaña de tallas</h2>
+        <button type="button" id="btnCloseCreateModal" class="btn-icon-subtle" aria-label="Cerrar">✕</button>
+      </div>
+      <p class="modal-subtitle">Genera 2 enlaces privados (uno para el grupo de WhatsApp y otro para tu taller), activos por 45 días.</p>
+
+      <div class="form-grid-2">
+        <div class="field">
+          <label for="newTitleInput">Nombre de campaña *</label>
+          <input id="newTitleInput" type="text" maxlength="120" placeholder="Ej. Polos Piqué Verano 2026">
+        </div>
+        <div class="field">
+          <label for="newClientInput">Cliente / empresa / colegio</label>
+          <input id="newClientInput" type="text" maxlength="120" placeholder="Ej. Clínica San Pablo">
+        </div>
+        <div class="field">
+          <label for="newWorkshopInput">Taller de confección</label>
+          <input id="newWorkshopInput" type="text" maxlength="120" placeholder="Ej. Confecciones Gamarra SAC">
+        </div>
+        <div class="field">
+          <label for="newWhatsappInput">WhatsApp del taller (opcional)</label>
+          <input id="newWhatsappInput" type="tel" maxlength="24" placeholder="Ej. 984 512 390 o +51 984 512 390">
+        </div>
+        <div class="field">
+          <label for="newDeadlineInput">Fecha límite (opcional)</label>
+          <input id="newDeadlineInput" type="text" maxlength="40" placeholder="Ej. 20/12/2026">
+        </div>
+        <div class="field">
+          <label for="newPresetSelect">Preset de tallas</label>
+          <div class="select-wrap">
+            <select id="newPresetSelect" class="custom-select">
+              <option value="corporativo">Corporativo Adulto (XS – 3XL)</option>
+              <option value="escolar">Escolar (4 – 16)</option>
+              <option value="deportivo">Deportivo (10 – 2XL)</option>
+            </select>
+            <svg class="select-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <div class="checks-inline">
+        <label class="check-pill"><input type="checkbox" id="newAskArea" checked><span>Pedir área / grado</span></label>
+        <label class="check-pill"><input type="checkbox" id="newAskEmbName" checked><span>Pedir nombre para bordar</span></label>
+        <label class="check-pill"><input type="checkbox" id="newAskEmbNumber"><span>Pedir número</span></label>
+      </div>
+
+      <div class="garments-builder">
+        <div class="garments-builder-head">
+          <span class="builder-label">Prendas (1 a 4)</span>
+          <button type="button" id="btnAddGarmentRow" class="btn btn-secondary btn-small">+ Añadir prenda</button>
+        </div>
+        <div id="newGarmentsList" class="new-garments-list"></div>
+      </div>
+
+      <div id="createCampaignError" class="modal-error" hidden></div>
+
+      <div class="modal-footer">
+        <button type="button" id="btnCancelCreateModal" class="btn btn-secondary">Cancelar</button>
+        <button type="button" id="btnSubmitCreateCampaign" class="btn btn-dark">Generar 2 enlaces</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Enlaces compartibles -->
+  <div id="shareLinksModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="shareLinksTitle" hidden>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="shareLinksTitle" class="modal-title">Enlaces de la campaña</h2>
+        <button type="button" id="btnCloseShareModal" class="btn-icon-subtle" aria-label="Cerrar">✕</button>
+      </div>
+      <p class="modal-subtitle">Comparte el enlace del grupo para que cada persona registre su talla. Guarda tu enlace privado de taller.</p>
+
+      <div id="shareGroupBlock" class="share-link-block">
+        <label class="share-link-label" for="shareGroupUrlInput">Enlace para el grupo de WhatsApp (solo registro)</label>
+        <div class="share-link-row">
+          <input id="shareGroupUrlInput" type="text" readonly class="share-link-input">
+          <button type="button" id="btnCopyGroupUrl" class="btn btn-secondary btn-small">Copiar</button>
+        </div>
+      </div>
+
+      <div class="share-link-block">
+        <label class="share-link-label" for="shareAdminUrlInput">Enlace privado del taller (Matriz de Corte y Excel)</label>
+        <div class="share-link-row">
+          <input id="shareAdminUrlInput" type="text" readonly class="share-link-input">
+          <button type="button" id="btnCopyAdminUrl" class="btn btn-secondary btn-small">Copiar</button>
+        </div>
+        <p class="share-link-warn">Guarda este enlace en privado; no lo compartas con el grupo.</p>
+      </div>
+
+      <div class="modal-footer">
+        <a id="btnShareGroupWhatsApp" class="btn btn-dark btn-whatsapp-primary" href="#" target="_blank" rel="noopener noreferrer">
+          <svg class="wa-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+          </svg>
+          <span>Enviar enlace al grupo por WhatsApp</span>
+        </a>
+        <button type="button" id="btnDoneShareModal" class="btn btn-secondary">Listo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hoja de Corte imprimible (@media print) -->
+  <section id="printSheet" class="print-sheet" aria-label="Hoja de Corte y Bordado imprimible">
+    <header class="print-header">
+      <div>
+        <p class="print-brand">TallaOK · Hoja de Corte y Bordado</p>
+        <h1 id="printTitle" class="print-title">Campaña</h1>
+      </div>
+      <div id="printMeta" class="print-meta"></div>
+    </header>
+    <div id="printMatrixMount"></div>
+    <h2 class="print-subheading">Detalle nominal de bordado y respuestas</h2>
+    <div id="printDetailsMount"></div>
+  </section>
+
+  <script defer src="engine.js"></script>
+  <script defer src="samples.js"></script>
+  <script defer src="api.js"></script>
+  <script defer src="app.js"></script>
+</body>
+</html>
